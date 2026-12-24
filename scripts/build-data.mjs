@@ -15,6 +15,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { filterOfficialTV, loadRules } from "./official-filter.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA = join(ROOT, "data");
@@ -23,13 +24,13 @@ const RADIO_HOSTS = ["https://de1.api.radio-browser.info", "https://at1.api.radi
 
 const FEATURED = [
   "NHKWorldJapan.jp", "ArirangTV.kr", "France24.fr", "EuronewsEnglish.fr", "AlJazeera.qa",
-  "BBCNews.uk", "CNNInternational.us", "DW.de", "CNBCEurope.uk", "TRTWorld.tr", "ABCNewsLive.us",
-  "CNAInternational.sg", "AfricanewsEnglish.fr", "WION.in", "IndiaToday.in", "CBCNewsNetwork.ca", "GBNews.uk",
+  "BBCNews.uk", "CNNInternational.us", "DW.de", "CNBCUK.uk", "TRTWorld.tr", "ABCNewsLive.us",
+  "CNA.sg", "AfricanewsEnglish.fr", "WION.in", "IndiaToday.in", "CBCNewsNetwork.ca", "GBNews.uk",
   "FoxWeather.us", "AccuWeatherNOW.us", "Tastemade.us", "IciRadioCanadaTele.ca", "ReutersTV.us", "LoveNature.ca",
-  "tagesschau24.de", "CGTN.cn", "MoonbugKids.uk", "CuriosityNOW.de", "ZooMoo.sg", "BabySharkTV.us", "SkyNews.ie",
-  "BloombergOriginals.us", "RedBullTV.at", "TV5MondeEurope.fr", "NBCNewsNOW.us", "Franceinfo.fr", "AlArabiyaEnglish.sa",
-  "SkyNewsArabia.ae", "NDTV24x7.in", "ZDF.de", "TRTHaber.tr", "BFMTV.fr", "NHKWorldPremium.jp", "EBS1TV.kr", "TBSTV.kr",
-  "ABCNews.au", "RaiNews24.it",
+  "tagesschau24.de", "CGTN.cn", "MoonbugKids.uk", "CuriosityNOW.de", "ZooMoo.sg", "BabySharkTV.us", "PBS.us",
+  "BloombergOriginals.us", "RedBullTV.at", "PBSNature.us", "NBCNewsNOW.us", "PBSKids.us", "AlArabiyaEnglish.sa",
+  "SkyNewsArabia.ae", "NDTV24x7.in", "DasErste.de", "TRTHaber.tr", "BFMTV.fr", "NHKWorldPremium.jp", "EBS1TV.kr", "TBSTV.kr",
+  "ABCNews.au", "ORF1.at",
 ];
 
 async function fetchJson(url, tries = 3) {
@@ -350,6 +351,17 @@ async function buildTV() {
     ]);
   }
   rows.sort((a, b) => a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
+
+  // ---- official free / public stream whitelist (scripts/official-whitelist.json) ----
+  // Keep only broadcaster / public-institution official streams and channels whose relay is
+  // served from their own official website domain. Unofficial relays are removed from the data.
+  const metaById = {};
+  for (const c of channels) metaById[c.id] = c;
+  const filtered = filterOfficialTV(rows, metaById, loadRules());
+  rows.splice(0, rows.length, ...filtered.rows);
+  console.log(
+    `Official whitelist: ${filtered.stats.channelsIn} -> ${filtered.stats.channelsOut} channels, ${filtered.stats.streamsIn} -> ${filtered.stats.streamsOut} relays`
+  );
 
   // drop logos that no longer answer with an image, so the deck falls back to a clean monogram
   if (!process.argv.includes("--no-probe")) {

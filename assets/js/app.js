@@ -1177,6 +1177,7 @@ function renderAbout() {
     ${sect("about_h2", "about_p2")}
     ${sect("about_h3", "about_p3")}
     ${sect("about_h4", "about_p4")}
+    ${sect("about_h6", "about_p6")}
     ${sect("about_h5", "about_p5")}
     <p class="am-legal">${esc(t("about_legal"))}</p>`;
   $("aboutClose").textContent = t("about_close");

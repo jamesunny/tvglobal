@@ -30,9 +30,10 @@ plays. On phones the video sits at the top of the screen with the channel list r
 - **3D globe** (Three.js, vendored): drag to orbit, wheel/pinch to zoom, click any country to
   select it; smooth fly-to when a country is chosen.
 - **Directory** built from public sources and refreshed by a GitHub Action:
-  - TV — **8,553 channels in 181 countries** from [IPTV-org](https://github.com/iptv-org/iptv) (https HLS only).
-    Every relay is probed end-to-end by `scripts/probe-live.py` (master → variant → first media segment, CORS
-    included) and only channels that actually play are listed by default — currently **4,404 live channels**.
+  - TV — **922 official channels in 120 countries** selected from [IPTV-org](https://github.com/iptv-org/iptv) (https HLS only)
+    by the official-stream whitelist (see below). Every relay is probed end-to-end by `scripts/probe-live.py`
+    (master → variant → first media segment, CORS included) and only channels that actually play are listed by
+    default — currently **502 live channels** (out of 8,553 raw IPTV-org entries before whitelisting).
   - Radio — **2,776 stations in 232 countries** from [Radio Browser](https://www.radio-browser.info/).
   - Webcams — **71 hand-picked public YouTube live streams in 32 countries** (city, nature, wildlife, space, aurora…).
 - **Playback**: `hls.js` for HLS on desktop/Android, **native HLS on iPhone/iPad** (`playsinline`), native `<audio>`
@@ -61,6 +62,8 @@ assets/vendor/            three.module.min.js (r170), hls.min.js (1.5.20)
 assets/fonts/             self-hosted woff2 (OFL)
 data/                     generated catalogs (tv, radio, webcams, countries, geo, timezones, meta)
 scripts/build-data.mjs    directory builder (probes manifests + logos, writes data/*.json, runs probe-live.py)
+scripts/official-whitelist.json  official free / public stream whitelist (hosts, per-channel rules, blocks)
+scripts/official-filter.mjs      whitelist filter shared by the builder + `--apply` re-filter CLI
 scripts/probe-live.py     end-to-end relay probe: manifest -> variant -> first segment, writes live flags
 scripts/build-geo.py      Natural Earth 1:50m -> quantised polygons + land stipple dots
 scripts/build-flags.py    flag sprite composer
@@ -92,6 +95,37 @@ python3 scripts/build-flags.py       # rebuild assets/img/flags.png + assets/css
 
 Signal Atlas hosts no video or audio. The browser connects directly to public streams; channel and station
 names, logos and streams belong to their respective owners.
+
+## Official-stream whitelist, legal notice & takedown
+
+tvglobal is a directory/player that links only to **official free streams that broadcasters and public
+institutions publish on the internet**. It does not store, retransmit or operate any video or audio content on
+its own servers. The TV catalog is filtered by `scripts/official-whitelist.json`:
+
+- **Kept** — relays on a broadcaster / public-institution official CDN (e.g. Arirang, EBS, TBS, KTV, NHK World,
+  France 24, DW, Euronews, Al Jazeera, BBC, TRT, PBS, CNBC, ABC News, ORF, ARD/ZDF, NRK, DR, SVT, Yle, RTVE,
+  Radio-Canada/CBC, SABC, RTHK, RTM, VOA/RFE …) or served from the same registrable domain as the channel's own
+  official website in the IPTV-org metadata (website-domain fallback).
+- **Dropped** — bare IP hosts, private restreamers / pirate OTT relays (jmp2.uk, freem3u.xyz, pishow.tv,
+  tangotv.in, smartplaytv.in, bozztv.com, streamlock.net, antik.sk, redge.media, GitHub raw playlists …),
+  blocked domains (antenna-tv.com, wns.live, botflix.tv …), premium movie / series / sports channels on the
+  fallback path, and channels with no remaining official relay.
+
+The filter runs inside `node scripts/build-data.mjs` (so the weekly refresh and CI keep the whitelist), and can
+be re-applied to the current catalog without re-fetching IPTV-org:
+
+```bash
+node scripts/official-filter.mjs --apply
+python3 scripts/probe-live.py --apply-only
+```
+
+Removed relays are deleted from `data/tv.json` itself, so they cannot reappear through the "Show offline
+channels" switch. Radio stations come from Radio Browser (station-submitted streams) and webcams are public
+YouTube live embeds.
+
+**Rights holders / takedown (DMCA · 권리침해 신고):** email **kimjames8181@gmail.com** — the channel or station
+is removed from the directory as soon as the request is received. The About dialog (EN/KO) and the drawer footer
+carry the same notice.
 
 ## License
 
