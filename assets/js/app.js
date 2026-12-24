@@ -1239,39 +1239,38 @@ function bindUI() {
     inp.focus();
   });
 
-  // sidebar header
-  let sheetPointer = null;
+  // sidebar header (mobile bottom sheet)
+  let sheetDrag = null;
+  let sheetJustDragged = false;
   $("sidebarHeader").addEventListener("pointerdown", (e) => {
     if (!isPhone() || state.view !== "countries" || state.videoOpen) return;
-    sheetPointer = { y: e.clientY, moved: false };
+    sheetDrag = { y: e.clientY, moved: false };
   });
   $("sidebarHeader").addEventListener("pointermove", (e) => {
-    if (!sheetPointer) return;
-    if (Math.abs(e.clientY - sheetPointer.y) > 6) sheetPointer.moved = true;
+    if (!sheetDrag) return;
+    if (Math.abs(e.clientY - sheetDrag.y) > 6) sheetDrag.moved = true;
   });
   $("sidebarHeader").addEventListener("pointerup", (e) => {
-    if (!sheetPointer) return;
-    const dy = e.clientY - sheetPointer.y;
-    const moved = sheetPointer.moved;
-    sheetPointer = null;
-    if (!isPhone() || state.view !== "countries" || state.videoOpen) return;
-    if (!moved) {
-      state.sheetOpen = !state.sheetOpen;
-    } else if (dy < -28) state.sheetOpen = true;
+    if (!sheetDrag) return;
+    const d = sheetDrag;
+    sheetDrag = null;
+    if (!d.moved || !isPhone() || state.view !== "countries" || state.videoOpen) return;
+    const dy = e.clientY - d.y;
+    if (dy < -28) state.sheetOpen = true;
     else if (dy > 28) state.sheetOpen = false;
+    else return;
+    sheetJustDragged = true;
+    setTimeout(() => (sheetJustDragged = false), 300);
     updateAppClasses();
     renderSidebar();
   });
-  $("sidebarHeader").addEventListener("pointercancel", () => (sheetPointer = null));
+  $("sidebarHeader").addEventListener("pointercancel", () => (sheetDrag = null));
   $("sidebarHeader").addEventListener("click", (e) => {
-    if (isPhone() && state.view === "countries" && !state.videoOpen && e.target.closest(".sidebar-header")) {
-      // handled by pointerup on touch; for mouse/keyboard desktop-like click:
-      if (!isTouch) {
-        state.sheetOpen = !state.sheetOpen;
-        updateAppClasses();
-        renderSidebar();
-      }
-    }
+    if (!isPhone() || state.view !== "countries" || state.videoOpen) return;
+    if (sheetJustDragged || e.target.closest("#backBtn")) return;
+    state.sheetOpen = !state.sheetOpen;
+    updateAppClasses();
+    renderSidebar();
   });
 
   $("backBtn").addEventListener("click", (e) => {
