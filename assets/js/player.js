@@ -17,6 +17,7 @@ export class Player {
     this.relayIndex = 0;
     this.session = 0;
     this.timer = null;
+    this.bufTimer = null;
     this.autoTries = 0;
     this.muted = false;
     this.volume = Number(localStorage.getItem("sa.volume") || 0.8);
@@ -30,10 +31,23 @@ export class Player {
         if (this._activeEl === el) this._lock();
       });
       el.addEventListener("pause", () => {
-        if (this._activeEl === el && this.state === "locked") this.onStatus({ state: "paused", item: this.item });
+        if (this._activeEl === el && this.state === "locked" && !el.ended) {
+          this.state = "paused";
+          this._clearBuf();
+          this.onStatus({ state: "paused", item: this.item });
+        }
       });
       el.addEventListener("waiting", () => {
-        if (this._activeEl === el && this.state === "locked") this.onStatus({ state: "tuning", item: this.item, buffering: true });
+        if (this._activeEl !== el || this.state !== "locked") return;
+        this.state = "tuning";
+        // only surface the BUFFERING overlay if the stall lasts a moment
+        this._clearBuf();
+        this.bufTimer = setTimeout(() => {
+          this.bufTimer = null;
+          if (this._activeEl === el && this.state === "tuning" && el.readyState < 3) {
+            this.onStatus({ state: "tuning", item: this.item, buffering: true });
+          }
+        }, 650);
       });
       el.addEventListener("error", () => {
         if (this._activeEl === el) this._fail();
@@ -45,6 +59,13 @@ export class Player {
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
+    }
+  }
+
+  _clearBuf() {
+    if (this.bufTimer) {
+      clearTimeout(this.bufTimer);
+      this.bufTimer = null;
     }
   }
 
@@ -62,6 +83,7 @@ export class Player {
   _stopMedia() {
     this._activeEl = null;
     this._clearTimer();
+    this._clearBuf();
     this._destroyHls();
     try {
       this.video.pause();
@@ -235,6 +257,7 @@ export class Player {
 
   _lock() {
     this._clearTimer();
+    this._clearBuf();
     if (this.state === "locked") return;
     this.state = "locked";
     this.onStatus({ state: "locked", item: this.item, relayIndex: this.relayIndex, relays: this.item.streams.length });
@@ -273,6 +296,7 @@ export class Player {
   _fail(reason = "offline") {
     if (this.state === "error") return;
     this._clearTimer();
+    this._clearBuf();
     this._destroyHls();
     this._stopCurrentMedia();
     this.state = "error";
