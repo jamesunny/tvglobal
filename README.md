@@ -3,7 +3,9 @@
 A free worldwide live **TV, radio & webcam** receiver in the browser, wrapped around a stippled 3D signal globe.
 Spin the globe, pick a country, tune in. No account, no ads.
 
-**Live:** https://jamesunny.github.io/tvglobal/ · Vercel deployment is linked to this repo (production URL on Vercel dashboard).
+**Live:**
+- GitHub Pages — https://jamesunny.github.io/tvglobal/
+- Vercel — https://tvglobal-pumat-s-projects11.vercel.app/ (project `tvglobal`, team `pumat-s-projects11`; note `tvglobal.vercel.app` belongs to an unrelated site)
 
 ![Signal Atlas](assets/img/og.png)
 
