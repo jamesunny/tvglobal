@@ -415,9 +415,9 @@ function applySelection(item, opts = {}) {
   state.category = "all";
   state.view = "channels";
   state.searchOpen = false;
+  state.searchPrev = null;
   state.query = "";
-  const inp = $("searchInput");
-  if (inp) inp.value = "";
+  setSearchUI(false);
   if (opts.listLimit !== false) {
     const arr = listFor(state.mode, { country: item.country, verifiedOnly: verifiedFor(state.mode) });
     const ix = arr.findIndex((x) => x.key === item.key);
@@ -464,8 +464,8 @@ function selectCountry(code, opts = {}) {
   state.sheetOpen = true;
   if (state.searchOpen) {
     state.searchOpen = false;
-    const inp = $("searchInput");
-    if (inp) inp.value = "";
+    state.searchPrev = null;
+    setSearchUI(false);
   }
   if (opts.silent) state.view = opts.view || "channels";
   if (globe) {
@@ -513,8 +513,7 @@ function goHome() {
   state.query = "";
   state.sheetOpen = false;
   state.searchOpen = false;
-  const inp = $("searchInput");
-  if (inp) inp.value = "";
+  setSearchUI(false);
   if (globe) {
     globe.setSelection(null);
     globe.flyToLatLng(22, 16, 2.72);
@@ -539,8 +538,8 @@ function setMode(mode) {
   state.listLimit = 80;
   state.sheetOpen = false;
   state.searchOpen = false;
-  const inp = $("searchInput");
-  if (inp) inp.value = "";
+  state.searchPrev = null;
+  setSearchUI(false);
   LS.set("tvglobal.mode", mode);
   $("app").dataset.mode = mode;
   updatePins();
@@ -631,12 +630,21 @@ async function shareCurrent() {
 
 // ───────────────────────────────────────────────────── search
 
+function setSearchUI(open) {
+  $("searchBar").hidden = !open;
+  $("searchBtn").hidden = open;
+  $("randomBtn").hidden = open;
+  if (!open) {
+    $("searchClear").hidden = true;
+    const inp = $("searchInput");
+    if (inp) inp.value = "";
+  }
+}
+
 function openSearch() {
   state.searchPrev = { view: state.view, country: state.country, category: state.category, query: state.query };
   state.searchOpen = true;
-  $("searchBar").hidden = false;
-  $("searchBtn").hidden = true;
-  $("randomBtn").hidden = true;
+  setSearchUI(true);
   $("searchClear").hidden = !$("searchInput").value;
   $("app").classList.add("has-content");
   state.view = "search";
@@ -647,11 +655,7 @@ function openSearch() {
 
 function closeSearch() {
   state.searchOpen = false;
-  $("searchBar").hidden = true;
-  $("searchBtn").hidden = false;
-  $("randomBtn").hidden = false;
-  const inp = $("searchInput");
-  if (inp) inp.value = "";
+  setSearchUI(false);
   state.query = "";
   const prev = state.searchPrev || { view: "countries", country: null, category: null };
   state.view = prev.view || "countries";
