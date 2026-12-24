@@ -49,6 +49,14 @@ const P = {
   landmark: '<path d="M3 21h18M5 10h14M12 3l8 5H4zM6 10v11M10 10v11M14 10v11M18 10v11"/>',
   hill: '<path d="M3 20h18M4 20l5-8 3 4 3-2 5 6M17 8V5l3 1v2z"/>',
   spark: '<path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/>',
+  star_fill: '<path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17.1 6.7 20l1.1-6L3.4 9.8l6-.8z" fill="currentColor" stroke="none"/>',
+  shuffle: '<path d="M3 7h3.6c2.3 0 3.6 1.7 4.8 4.2l1.2 2.6c1.2 2.5 2.5 3.2 4.4 3.2H21M3 17h3.6c1.2 0 2.1-.4 2.9-1.3M21 7h-4.8c-1.3 0-2.3.5-3.1 1.5M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  share: '<circle cx="6" cy="12" r="2.2"/><circle cx="17.5" cy="6" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/><path d="M8 11l7.4-4M8 13l7.4 4"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  prev: '<path d="M15 5l-7 7 7 7"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  pip: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor" stroke="none"/>',
 };
 
 export const ICON_NAMES = Object.keys(P);

@@ -12,6 +12,7 @@
  * Run: node scripts/build-data.mjs
  */
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,14 +22,14 @@ const IPTV = "https://iptv-org.github.io/api";
 const RADIO_HOSTS = ["https://de1.api.radio-browser.info", "https://at1.api.radio-browser.info", "https://fi1.api.radio-browser.info"];
 
 const FEATURED = [
-  "NHKWorldJapan.jp", "France24.fr", "BloombergOriginals.us", "EuronewsEnglish.fr", "ArirangTV.kr",
-  "TRTWorld.tr", "CNNInternational.us", "BBCNews.uk", "ABCNewsLive.us", "RedBullTV.at",
-  "AlJazeera.qa", "AlJazeeraDocumentary.qa", "CNAInternational.sg", "AfricanewsEnglish.fr", "WION.in",
-  "IndiaToday.in", "CBCNewsNetwork.ca", "GBNews.uk", "FoxWeather.us", "AccuWeatherNOW.us",
-  "Tastemade.us", "VevoPop.us", "TraceUrban.fr", "StingrayNaturescape.ca", "FIFAPlus.uk",
-  "OlympicChannel.es", "IciRadioCanadaTele.ca", "TV5MondeEurope.fr", "Channel4.uk", "ReutersTV.us",
-  "PBS.us", "LoveNature.ca", "tagesschau24.de", "CGTN.cn", "MoonbugKids.uk",
-  "CuriosityNOW.de", "ZooMoo.sg", "BabySharkTV.us", "BloombergTV.us", "SkyNews.ie",
+  "NHKWorldJapan.jp", "ArirangTV.kr", "France24.fr", "BloombergTV.us", "EuronewsEnglish.fr", "AlJazeera.qa",
+  "BBCNews.uk", "CNNInternational.us", "DW.de", "CNBCEurope.uk", "TRTWorld.tr", "ABCNewsLive.us",
+  "CNAInternational.sg", "AfricanewsEnglish.fr", "WION.in", "IndiaToday.in", "CBCNewsNetwork.ca", "GBNews.uk",
+  "FoxWeather.us", "AccuWeatherNOW.us", "Tastemade.us", "IciRadioCanadaTele.ca", "ReutersTV.us", "LoveNature.ca",
+  "tagesschau24.de", "CGTN.cn", "MoonbugKids.uk", "CuriosityNOW.de", "ZooMoo.sg", "BabySharkTV.us", "SkyNews.ie",
+  "BloombergOriginals.us", "RedBullTV.at", "TV5MondeEurope.fr", "NBCNewsNOW.us", "Franceinfo.fr", "AlArabiyaEnglish.sa",
+  "SkyNewsArabia.ae", "NDTV24x7.in", "ZDF.de", "TRTHaber.tr", "BFMTV.fr", "NHKWorldPremium.jp", "EBS1TV.kr", "TBSTV.kr",
+  "ABCNews.au", "RaiNews24.it",
 ];
 
 async function fetchJson(url, tries = 3) {
@@ -616,6 +617,19 @@ async function main() {
   await write("webcams.json", webcams);
   await write("countries.json", countries);
   await write("meta.json", meta);
+
+  // Walk each TV relay to its first media segment and stamp live flags into tv.json so the
+  // UI only lists channels that actually play. Skipped for --no-probe runs.
+  if (!process.argv.includes("--no-probe")) {
+    try {
+      execFileSync("python3", [join(ROOT, "scripts", "probe-live.py"), "--apply", "--concurrency", "16"], {
+        stdio: "inherit",
+        timeout: 50 * 60 * 1000,
+      });
+    } catch (e) {
+      console.warn("live probe skipped:", e && e.message);
+    }
+  }
 }
 
 main().catch((e) => {

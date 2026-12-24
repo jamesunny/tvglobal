@@ -2,3 +2,5 @@ node_modules/
 scripts/.cache/
 .DS_Store
 *.log
+.cache/
+__pycache__/

@@ -1,4 +1,4 @@
-// Signal Atlas — data loading, normalising and indexing.
+// tvglobal — data loading, normalising and indexing.
 
 const BASE = "./data/";
 
@@ -10,7 +10,7 @@ async function fetchJson(name) {
 
 export const store = {
   meta: null,
-  countries: [], // [{code,name,flag,lat,lng,tz,timezones,extent}]
+  countries: [], // [{code,name,flag,lat,lng,tz,extent}]
   countryByCode: new Map(),
   geo: null,
   catalog: { tv: [], radio: [], cam: [] },
@@ -19,6 +19,7 @@ export const store = {
   featuredOrder: new Map(),
   cats: { tv: [], radio: [], cam: [] },
   catCount: { tv: new Map(), radio: new Map(), cam: new Map() },
+  liveProbe: null,
 };
 
 function stripCountry(c, geoMap, tzMap) {
@@ -45,6 +46,8 @@ function stripCountry(c, geoMap, tzMap) {
       extent = 3;
     }
   }
+  const parts = String(tzMap[c.code] || "").split("/");
+  const tzCity = parts.length > 1 ? parts[parts.length - 1].replace(/_/g, " ") : "";
   return {
     code: c.code,
     name: c.name,
@@ -52,6 +55,7 @@ function stripCountry(c, geoMap, tzMap) {
     lat,
     lng,
     tz: tzMap[c.code] || null,
+    tzCity,
     extent,
   };
 }
@@ -68,14 +72,21 @@ export async function loadAll() {
   ]);
   store.meta = meta;
   store.geo = geo;
+  store.liveProbe = tv.liveProbe || null;
 
   store.countries = countries.map((c) => stripCountry(c, geo.countries, tzMap));
   store.countryByCode = new Map(store.countries.map((c) => [c.code, c]));
 
   // ---- TV ----
+  // row: [id, name, country, cats, logo, streams[[url, quality, labels, live]], flags]
   tv.featured.forEach((id, i) => store.featuredOrder.set(id, i));
   store.catalog.tv = tv.channels.map((r) => {
     const [id, name, country, cats, logo, streams, flags] = r;
+    const mapped = (streams || []).map(([url, quality, labels, live]) => {
+      const lab = labels || "";
+      const isLive = live === 0 || lab.includes("dead") ? false : true;
+      return { url, quality: quality || "", geo: lab.includes("geo"), part: lab.includes("part"), live: isLive };
+    });
     const item = {
       key: "tv:" + id,
       mode: "tv",
@@ -84,25 +95,24 @@ export async function loadAll() {
       country,
       cats: cats && cats.length ? cats : ["general"],
       logo: logo || "",
-      streams: (streams || []).map(([url, quality, labels]) => ({
-        url,
-        quality: quality || "",
-        geo: (labels || "").includes("geo"),
-        part: (labels || "").includes("part"),
-      })),
+      streams: mapped,
+      liveStreams: mapped.filter((s) => s.live),
       flags: flags || 0,
       top: store.featuredOrder.has(id),
       order: store.featuredOrder.has(id) ? store.featuredOrder.get(id) : 999,
       geo: !!(flags & 1),
       part: !!(flags & 2),
+      live: mapped.some((s) => s.live),
     };
     item.hay = (item.name + " " + item.id + " " + item.cats.join(" ")).toLowerCase();
     return item;
   });
 
   // ---- Radio ----
+  // row: [id, name, country, cats, url, favicon, codec, bitrate, hls, lang, votes, live?]
   store.catalog.radio = radio.stations.map((r) => {
-    const [id, name, country, cats, url, favicon, codec, bitrate, hls, lang, votes] = r;
+    const [id, name, country, cats, url, favicon, codec, bitrate, hls, lang, votes, live] = r;
+    const isLive = live !== 0;
     const item = {
       key: "radio:" + id,
       mode: "radio",
@@ -110,7 +120,7 @@ export async function loadAll() {
       name,
       country,
       cats: cats && cats.length ? cats : ["mixed"],
-      streams: [{ url, quality: bitrate ? bitrate + " kbps" : codec || "", geo: false, part: false }],
+      streams: [{ url, quality: bitrate ? bitrate + " kbps" : codec || "", geo: false, part: false, live: isLive }],
       favicon: favicon || "",
       codec: codec || "",
       bitrate: bitrate || 0,
@@ -121,6 +131,7 @@ export async function loadAll() {
       part: false,
       top: false,
       order: 999,
+      live: isLive,
     };
     item.hay = (item.name + " " + item.cats.join(" ")).toLowerCase();
     return item;
@@ -138,7 +149,8 @@ export async function loadAll() {
       city: c.city || "",
       by: c.by || "",
       yt: c.yt,
-      streams: [{ url: "https://www.youtube.com/watch?v=" + c.yt, quality: "YouTube Live", geo: false, part: false }],
+      streams: [{ url: "https://www.youtube.com/watch?v=" + c.yt, quality: "YouTube Live", geo: false, part: false, live: true }],
+      live: true,
       geo: false,
       part: false,
       top: false,
@@ -184,19 +196,26 @@ export async function loadAll() {
 
 // ---- filtering helpers ----
 
+export function passesLive(item, verifiedOnly) {
+  if (!verifiedOnly) return true;
+  if (item.mode !== "tv") return true;
+  return !!item.live;
+}
+
 export function matchesCategory(item, category) {
   if (!category || category === "all") return true;
   if (category === "top") return !!item.top;
   return item.cats.includes(category);
 }
 
-export function listFor(mode, { country = null, category = "all", query = "" } = {}) {
+export function listFor(mode, { country = null, category = "all", query = "", verifiedOnly = false } = {}) {
   const list = store.catalog[mode];
   const q = query.trim().toLowerCase();
   if (q) {
     const terms = q.split(/\s+/).filter(Boolean);
     const out = [];
     for (const it of list) {
+      if (!passesLive(it, verifiedOnly)) continue;
       if (country && it.country !== country) continue;
       let ok = true;
       for (const term of terms) {
@@ -215,24 +234,40 @@ export function listFor(mode, { country = null, category = "all", query = "" } =
   }
   if (country) {
     let arr = store.byCountry[mode].get(country) || [];
+    if (verifiedOnly) arr = arr.filter((it) => passesLive(it, true));
     if (category && category !== "all") arr = arr.filter((it) => matchesCategory(it, category));
     return arr;
   }
   if (category === "top") {
-    return list.filter((it) => it.top).sort((a, b) => a.order - b.order);
+    return list.filter((it) => it.top && passesLive(it, verifiedOnly)).sort((a, b) => a.order - b.order);
   }
-  if (category && category !== "all") return list.filter((it) => matchesCategory(it, category));
-  return list;
+  if (category && category !== "all") return list.filter((it) => matchesCategory(it, category) && passesLive(it, verifiedOnly));
+  return verifiedOnly ? list.filter((it) => passesLive(it, true)) : list;
 }
 
-export function countryCounts(mode, category = "all") {
+export function countryCounts(mode, category = "all", verifiedOnly = false) {
   const m = new Map();
   const src = store.catalog[mode];
   for (const it of src) {
+    if (!passesLive(it, verifiedOnly)) continue;
     if (!matchesCategory(it, category)) continue;
     m.set(it.country, (m.get(it.country) || 0) + 1);
   }
   return m;
+}
+
+export function searchCountries(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const terms = q.split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const c of store.countries) {
+    const name = c.name.toLowerCase();
+    const code = c.code.toLowerCase();
+    if (terms.every((term) => name.includes(term) || code === term)) out.push(c);
+    if (out.length >= 20) break;
+  }
+  return out;
 }
 
 // ---- time helpers ----
