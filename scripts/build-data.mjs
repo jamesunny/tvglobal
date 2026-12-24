@@ -22,7 +22,7 @@ const IPTV = "https://iptv-org.github.io/api";
 const RADIO_HOSTS = ["https://de1.api.radio-browser.info", "https://at1.api.radio-browser.info", "https://fi1.api.radio-browser.info"];
 
 const FEATURED = [
-  "NHKWorldJapan.jp", "ArirangTV.kr", "France24.fr", "BloombergTV.us", "EuronewsEnglish.fr", "AlJazeera.qa",
+  "NHKWorldJapan.jp", "ArirangTV.kr", "France24.fr", "EuronewsEnglish.fr", "AlJazeera.qa",
   "BBCNews.uk", "CNNInternational.us", "DW.de", "CNBCEurope.uk", "TRTWorld.tr", "ABCNewsLive.us",
   "CNAInternational.sg", "AfricanewsEnglish.fr", "WION.in", "IndiaToday.in", "CBCNewsNetwork.ca", "GBNews.uk",
   "FoxWeather.us", "AccuWeatherNOW.us", "Tastemade.us", "IciRadioCanadaTele.ca", "ReutersTV.us", "LoveNature.ca",
