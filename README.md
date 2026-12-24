@@ -5,7 +5,7 @@ Spin the globe, pick a country, tune in. No account, no ads.
 
 **Live:**
 - GitHub Pages — https://jamesunny.github.io/tvglobal/
-- Vercel — https://tvglobal-pumat-s-projects11.vercel.app/ (project `tvglobal`, team `pumat-s-projects11`; note `tvglobal.vercel.app` belongs to an unrelated site)
+- Vercel — https://tvglobal-six.vercel.app/ (project `tvglobal`, team `pumat-s-projects11`; alias `tvglobal-pumat-s-projects11.vercel.app`. Note `tvglobal.vercel.app` belongs to an unrelated site)
 
 ![Signal Atlas](assets/img/og.png)
 
