@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en" data-ready="false">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Signal Atlas — World Receiver · Live TV, Radio &amp; Webcams</title>
+  <meta name="description" content="Signal Atlas is a free world receiver for live TV, radio and webcams. Spin the globe, pick a country, tune in. No account, no ads.">
+  <meta name="theme-color" content="#04161b">
+  <meta property="og:title" content="Signal Atlas — World Receiver">
+  <meta property="og:description" content="Live TV, radio and webcams on a stippled signal globe. Spin it, pick a country, tune in.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jamesunny.github.io/tvglobal/">
+  <meta property="og:image" content="https://jamesunny.github.io/tvglobal/assets/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./assets/img/favicon.svg">
+  <link rel="stylesheet" href="./assets/fonts/fonts.local.css">
+  <link rel="stylesheet" href="./assets/css/app.css">
+  <link rel="stylesheet" href="./assets/css/flags.css">
+  <script type="importmap">
+    { "imports": { "three": "./assets/vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+<div id="app" class="app" data-mode="tv" data-ready="false">
+
+  <!-- ══════════════ TOPBAR ══════════════ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="42" height="42">
+          <circle cx="24" cy="24" r="21.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".9"/>
+          <circle cx="24" cy="24" r="21.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-dasharray="0.9 5.1" opacity=".55"/>
+          <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width=".9" opacity=".45"/>
+          <ellipse cx="24" cy="24" rx="7.2" ry="15" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".75"/>
+          <path d="M8.5 17.5h31M8.5 30.5h31" stroke="currentColor" stroke-width=".9" opacity=".5"/>
+          <path d="M24 24L36.5 11.5" stroke="#ffb547" stroke-width="2.1" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="2.8" fill="#ffb547"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1 class="brand-name">SIGNAL <span>ATLAS</span></h1>
+        <div class="brand-sub"><span data-t="brand_sub">World Receiver</span><i class="sep">◆</i><span class="mono" id="brandCount">…</span></div>
+      </div>
+    </div>
+
+    <div class="mode-dial" role="tablist" aria-label="Band">
+      <button class="mode-btn on" data-mode="tv" role="tab" aria-selected="true">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3M7 9h4M7 12h7"/></svg>
+        <span>TV</span>
+      </button>
+      <button class="mode-btn" data-mode="radio" role="tab" aria-selected="false">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="5"/><circle cx="12" cy="14" r="1.4"/><path d="M5 7l13-3M5 7h15a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1M17 9h.01"/></svg>
+        <span>RADIO</span>
+      </button>
+      <button class="mode-btn" data-mode="cam" role="tab" aria-selected="false">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8V6a2 2 0 012-2h2M20 8V6a2 2 0 00-2-2h-2M4 16v2a2 2 0 002 2h2M20 16v2a2 2 0 01-2 2h-2"/></svg>
+        <span>WEBCAM</span>
+      </button>
+    </div>
+
+    <div class="top-actions">
+      <label class="search-box">
+        <svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+        <input id="searchInput" type="search" autocomplete="off" spellcheck="false" data-tp="search_placeholder" placeholder="Tune in: search channels, countries…" aria-label="Search">
+        <button id="searchClear" type="button" class="search-clear" aria-label="Clear search">
+          <svg class="ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <kbd>/</kbd>
+      </label>
+      <button id="langBtn" class="chip-btn mono" type="button">한국어</button>
+      <button id="aboutBtn" class="chip-btn" type="button">
+        <svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>
+        <span id="aboutBtnLabel" data-t="about">Field Manual</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══════════════ WORKSPACE ══════════════ -->
+  <main class="workspace">
+    <aside class="panel index-panel" id="indexPanel" data-view="countries">
+      <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+      <div class="index-top">
+        <div class="seg-tabs" role="tablist">
+          <button id="tabIndex" class="seg on" role="tab" aria-selected="true"><span data-t="tab_index">Index</span></button>
+          <button id="tabSaved" class="seg" role="tab" aria-selected="false"><span data-t="tab_saved">Saved</span><em class="count mono" id="savedCount">0</em></button>
+        </div>
+        <div class="index-title-row">
+          <button id="backBtn" class="icon-btn back" type="button" aria-label="Back" hidden>
+            <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div class="index-title" id="indexTitle">Country index</div>
+          <div class="index-meta mono" id="indexMeta"></div>
+        </div>
+        <div class="cat-strip" id="catStrip" role="tablist" aria-label="Band filter"></div>
+      </div>
+      <div class="index-list" id="indexList" role="list"></div>
+    </aside>
+
+    <section class="stage" id="stage" aria-label="Signal globe">
+      <div class="stage-bg" aria-hidden="true"></div>
+      <canvas id="globeCanvas" aria-label="Interactive globe"></canvas>
+      <div class="stage-scanlines" aria-hidden="true"></div>
+      <div class="reticle" aria-hidden="true"><i class="rc tl"></i><i class="rc tr"></i><i class="rc bl"></i><i class="rc br"></i><span class="rh rt"></span><span class="rh rb"></span><span class="rv rl"></span><span class="rv rr"></span></div>
+
+      <div class="telemetry tl"><span class="tk" data-t="view">VIEW</span><span class="mono" id="telView">—</span></div>
+      <div class="telemetry tr"><span class="tk" data-t="utc">UTC</span><span class="mono" id="telUtc">--:--:--</span></div>
+      <div class="telemetry ml">
+        <svg viewBox="0 0 48 48" width="46" height="46" class="mini-dial" aria-hidden="true">
+          <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/>
+          <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="1 5.6" opacity=".4"/>
+          <path d="M24 24L36 12" stroke="var(--accent, #ffb547)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="2.4" fill="var(--accent, #ffb547)"/>
+        </svg>
+      </div>
+      <div class="telemetry bl" id="telHover"><span class="dim">Point at a country on the globe</span></div>
+      <div class="telemetry br" id="telSel"></div>
+
+      <div class="stage-hint" id="stageHint" data-t="hint_orbit">Drag to orbit · scroll to zoom · click a country</div>
+
+      <div class="globe-fallback" id="globeFallback" hidden>
+        <div class="gf-orb" aria-hidden="true"></div>
+        <p>The signal globe needs WebGL in this browser — the index on the left still tunes every station.</p>
+      </div>
+
+      <!-- ══════════════ MONITOR ══════════════ -->
+      <div class="monitor" id="monitor" hidden data-mode="tv">
+        <div class="monitor-bezel">
+          <div class="monitor-top">
+            <div class="m-live"><i class="led" id="monLed"></i><span id="monState">TUNING</span></div>
+            <div class="m-band mono" id="monBand">CH 0000</div>
+            <button class="ghost-mini" id="monAtlasBtn" type="button">
+              <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 4 5.6 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.6-4-9s1.4-6.4 4-9z"/></svg>
+              <span data-t="btn_atlas">Atlas</span>
+            </button>
+          </div>
+          <div class="screen" id="screen" data-mode="tv">
+            <video id="video" playsinline hidden></video>
+            <iframe id="ytFrame" hidden title="Live webcam" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            <div class="radio-viz" id="radioViz" hidden aria-hidden="true">
+              <div class="rv-dial"><i></i><i></i><i></i></div>
+              <div class="rv-bars">
+                <i style="--d:0s"></i><i style="--d:.12s"></i><i style="--d:.24s"></i><i style="--d:.06s"></i><i style="--d:.3s"></i><i style="--d:.18s"></i><i style="--d:.02s"></i><i style="--d:.26s"></i><i style="--d:.14s"></i><i style="--d:.34s"></i><i style="--d:.08s"></i><i style="--d:.2s"></i><i style="--d:.28s"></i><i style="--d:.04s"></i><i style="--d:.16s"></i><i style="--d:.32s"></i><i style="--d:.1s"></i><i style="--d:.22s"></i><i style="--d:.01s"></i><i style="--d:.25s"></i><i style="--d:.13s"></i><i style="--d:.29s"></i><i style="--d:.07s"></i><i style="--d:.19s"></i>
+              </div>
+              <div class="rv-label mono"><span data-t="band_radio">AM · FM · NET</span></div>
+            </div>
+            <div class="screen-state" id="screenState">
+              <div class="ss-icon" id="ssIcon"></div>
+              <div class="ss-title" id="ssTitle">TUNING</div>
+              <div class="ss-sub" id="ssSub">Acquiring signal…</div>
+              <div class="ss-actions" id="ssActions"></div>
+            </div>
+            <div class="screen-note" id="screenNote" hidden></div>
+            <i class="scr-corner tl"></i><i class="scr-corner tr"></i><i class="scr-corner bl"></i><i class="scr-corner br"></i>
+          </div>
+          <div class="monitor-bottom">
+            <div class="m-now">
+              <div class="m-name" id="monName">—</div>
+              <div class="m-meta mono" id="monMeta">—</div>
+            </div>
+            <div class="m-actions">
+              <button class="ghost-mini" id="monRelayBtn" type="button" hidden>
+                <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-6 4 12 2.4-8 1.6 4H21"/></svg>
+                <span id="monRelayLbl">Next relay</span>
+              </button>
+              <button class="ghost-mini" id="monFullBtn" type="button" aria-label="Fullscreen">
+                <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+                <span data-t="btn_fullscreen">Fullscreen</span>
+              </button>
+              <button class="ghost-mini" id="monCloseBtn" type="button" aria-label="Close monitor">
+                <svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ══════════════ RECEIVER DECK ══════════════ -->
+  <footer class="deck" id="deck" data-status="idle">
+    <div class="deck-inner panel">
+      <i class="screw tl"></i><i class="screw br"></i>
+      <div class="deck-leds" aria-hidden="true"><i class="led big" id="deckLed"></i><i class="led small"></i></div>
+      <button class="play-btn" id="playBtn" type="button" aria-label="Play"></button>
+      <div class="deck-tile" id="deckTile"></div>
+      <div class="deck-now">
+        <div class="deck-name" id="deckName">NO CHANNEL SELECTED</div>
+        <div class="deck-sub mono" id="deckSub">Pick a country on the globe, or hit SCAN</div>
+      </div>
+      <div class="deck-meter">
+        <div class="meter-bars" id="meterBars"></div>
+        <div class="meter-lbl mono" id="meterLbl">IDLE</div>
+      </div>
+      <div class="deck-quality mono" id="deckQuality"></div>
+      <button class="icon-btn heart" id="favBtn" type="button" aria-label="Save channel" disabled>
+        <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 5 6.2 5c1.9 0 3.4 1 4.8 2.7C12.4 6 13.9 5 15.8 5 19 5 20.8 8.2 19.2 11.4 17 15.6 12 20 12 20z"/></svg>
+      </button>
+      <div class="deck-vol">
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Mute">
+          <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.6 6a8.5 8.5 0 010 12"/></svg>
+        </button>
+        <input id="volSlider" type="range" min="0" max="100" value="80" aria-label="Volume">
+      </div>
+      <button class="scan-btn" id="scanBtn" type="button">
+        <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-6 4 12 2.4-8 1.6 4H21"/></svg>
+        <span data-t="scan">SCAN</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ══════════════ FIELD MANUAL MODAL ══════════════ -->
+  <div class="modal" id="aboutModal" hidden>
+    <div class="modal-card panel" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <div class="modal-head">
+        <div class="modal-title" id="aboutTitle"><span class="tm-name">SIGNAL ATLAS</span><span class="tm-sub" data-t="about_title">Field Manual</span></div>
+        <button class="icon-btn" id="aboutClose" type="button" aria-label="Close" data-t="about_close">Close</button>
+      </div>
+      <div class="modal-body" id="aboutBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <audio id="audio" preload="none"></audio>
+</div>
+
+<script src="./assets/vendor/hls.min.js"></script>
+<script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>
