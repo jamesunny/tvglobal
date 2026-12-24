@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   refresh:
@@ -30,4 +31,10 @@ jobs:
           else
             git commit -m "chore(data): refresh public directory ($(date -u +%F))"
             git push
+            echo "CHANGED=1" >> "$GITHUB_ENV"
           fi
+      - name: Deploy refreshed data to Pages
+        if: env.CHANGED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
