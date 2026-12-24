@@ -9,37 +9,41 @@ Spin the globe, pick a country, tune in. No account, no ads.
 
 ![Signal Atlas](assets/img/og.png)
 
-## Concept & art direction
+## Concept & design
 
-Where other directories put a rainbow map on a black starfield, Signal Atlas borrows its look from a
-**mid-century broadcast receiver crossed with orbital telemetry**:
+tvglobal keeps the simple, familiar structure of a world receiver: a slim top bar, a full-stage 3D globe,
+a country/channel sidebar on the right (a bottom sheet on phones) and a single video card when a channel
+plays. On phones the video sits at the top of the screen with the channel list right underneath.
 
-- Deep cobalt-teal chassis with warm amber phosphor, copper-thread borders and cream ink.
+- Calm near-black palette, cyan selection pill, green back control, IBM Plex Sans/Mono.
 - The globe is a **dot-matrix cartographic instrument** — ~13,000 land stipple points, a 15° graticule,
-  country borders as copper threads, a live **day/night terminator** computed from the real position of
-  the sun, pulsing signal beacons sized by station count, and a slowly turning astrolabe ring.
-- The player lives in a receiver "monitor" with a CRT bezel, signal meter, frequency band readout
-  (`CH 4645 · VHF · TV`) and a state machine surface: TUNING → ON AIR / NO SIGNAL.
-- The bottom deck is a tactile faceplate: play key, station plate, 12-cell signal meter, volume,
-  favourite latch and a big amber **SCAN** key.
-- Typeface pairing: Bebas Neue (signage), IBM Plex Mono (telemetry), IBM Plex Sans (UI), all self-hosted.
+  country borders, a live **day/night terminator** computed from the real position of the sun, pulsing
+  signal beacons sized by station count, and a slowly turning astrolabe ring.
+- Playback is one tap: a channel row opens the player card with Favorite, Share, Prev / Next and Close,
+  custom mute / volume / PiP / fullscreen controls, a LIVE badge and a tap-to-unmute pill.
+- Radio plays in a slim bottom dock with an equalizer, title and play / volume controls.
+- Drawer (burger) holds Favorites, Random, category bands, the offline-channel switch, language and About.
 
 ## Features
 
-- **Three bands**: TV, Radio, Webcams — switched from the top dial.
-- **3D globe** (Three.js, vendored): drag to orbit, wheel/pinch to zoom, hover readout, click any country to
-  select it; smooth fly-to when a country is chosen or a random station is scanned.
+- **Three bands**: TV, Radio, Webcams — switched from the header mode menu.
+- **3D globe** (Three.js, vendored): drag to orbit, wheel/pinch to zoom, click any country to
+  select it; smooth fly-to when a country is chosen.
 - **Directory** built from public sources and refreshed by a GitHub Action:
   - TV — **8,553 channels in 181 countries** from [IPTV-org](https://github.com/iptv-org/iptv) (https HLS only).
-    Each manifest is probed with the same Origin/CORS rules the browser faces, so playable relays are listed first.
+    Every relay is probed end-to-end by `scripts/probe-live.py` (master → variant → first media segment, CORS
+    included) and only channels that actually play are listed by default — currently **4,404 live channels**.
   - Radio — **2,776 stations in 232 countries** from [Radio Browser](https://www.radio-browser.info/).
   - Webcams — **71 hand-picked public YouTube live streams in 32 countries** (city, nature, wildlife, space, aurora…).
-- **Playback**: `hls.js` for HLS video/audio, native `<audio>` for direct streams, YouTube live embed for webcams.
-  Failing relays auto-fall back (up to two more), and the NO SIGNAL surface offers *Next relay*, *Scan next station*, *Retry*.
-- **Browse**: country index with local time and UTC offset per country, category bands (29 TV / 16 radio / 11 cam),
-  instant search across the current band, favourites saved in `localStorage`, load-more paging.
-- **Bilingual**: English by default, 한국어 toggle. All strings live in `assets/js/i18n.js`.
-- Keyboard: `/` search, `r` scan, `m` mute, `f` favourite, `Esc` close.
+- **Playback**: `hls.js` for HLS on desktop/Android, **native HLS on iPhone/iPad** (`playsinline`), native `<audio>`
+  for direct radio streams, YouTube live embed for webcams. A relay that has not started within ~4 s is skipped
+  to the next relay, and when a whole channel is dead the player hops to the next live channel automatically.
+  Autoplay that is blocked falls back to muted playback with a tap-to-unmute pill.
+- **Browse**: country list ordered by live channel count with local time per country, category bands in the
+  drawer, instant search across channels and countries, favorites saved in `localStorage`, load-more paging,
+  and an optional “Show offline channels” switch.
+- **Bilingual**: English/Korean with auto-detection, toggle in the drawer. Strings live in `assets/js/i18n.js`.
+- Keyboard: `/` search, `r` random, `m` mute, `f` favorite, `←/→` prev/next channel, `Esc` close.
 
 ## Project layout
 
@@ -56,7 +60,8 @@ assets/js/icons.js        inline SVG icon set
 assets/vendor/            three.module.min.js (r170), hls.min.js (1.5.20)
 assets/fonts/             self-hosted woff2 (OFL)
 data/                     generated catalogs (tv, radio, webcams, countries, geo, timezones, meta)
-scripts/build-data.mjs    directory builder (probes streams + logos, writes data/*.json)
+scripts/build-data.mjs    directory builder (probes manifests + logos, writes data/*.json, runs probe-live.py)
+scripts/probe-live.py     end-to-end relay probe: manifest -> variant -> first segment, writes live flags
 scripts/build-geo.py      Natural Earth 1:50m -> quantised polygons + land stipple dots
 scripts/build-flags.py    flag sprite composer
 scripts/webcams.seed.json curated webcam source list

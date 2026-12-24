@@ -15,6 +15,23 @@ import { Player } from "./player.js";
 import { MODES, CATS, setLang, getLang, t, catLabel, catIcon, hasCat } from "./i18n.js";
 import { icon } from "./icons.js";
 
+// collect runtime errors for diagnostics (read by window.__TVG_ERRORS)
+window.__TVG_ERRORS = [];
+window.addEventListener("error", (e) => {
+  try {
+    window.__TVG_ERRORS.push(String((e && (e.message || (e.error && e.error.message))) || "error"));
+  } catch {
+    /* ignore */
+  }
+});
+window.addEventListener("unhandledrejection", (e) => {
+  try {
+    window.__TVG_ERRORS.push("rejection: " + String((e && e.reason && e.reason.message) || (e && e.reason) || "unknown"));
+  } catch {
+    /* ignore */
+  }
+});
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
   String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -379,6 +396,11 @@ function findPlayable(fromItem, dir, excludeKey) {
   }
   if (!candidates.length) {
     candidates.push(...store.catalog[mode].filter((x) => x.key !== excludeKey));
+  }
+  // when offline channels are visible, still jump straight to the next one that plays
+  if (mode === "tv") {
+    const liveOne = candidates.find((c) => c.live);
+    if (liveOne) return liveOne;
   }
   return candidates[0] || null;
 }

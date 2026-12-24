@@ -1,9 +1,15 @@
-<!doctype html><html><head><meta charset="utf-8"><title>mobile test</title>
-<style>body{margin:0;background:#333;display:flex;gap:14px;padding:14px;font-family:sans-serif}
-figure{margin:0;color:#fff;font-size:12px} figcaption{margin-bottom:4px}
-iframe{width:390px;height:844px;border:2px solid #888;border-radius:24px;background:#000}</style></head>
-<body>
-<figure><figcaption>mobile 390×844 — home (sheet collapsed)</figcaption><iframe id="m1" src="./?m=tv"></iframe></figure>
-<figure><figcaption>mobile 390×844 — channel + video (deeplink)</figcaption><iframe id="m2" src="./?m=tv&c=KR&ch=ArirangTV.kr"></iframe></figure>
-<figure><figcaption>mobile 390×844 — radio</figcaption><iframe id="m3" src="./?m=radio&c=KR"></iframe></figure>
+<!doctype html><html><head><meta charset="utf-8"><title>tvglobal mobile frame</title>
+<style>html,body{margin:0;background:#0b0c0f}iframe{display:block;width:390px;height:844px;border:0;background:#000}</style></head>
+<body><iframe id="f" src="./"></iframe>
+<script>
+const s = new URLSearchParams(location.search).get('s') || 'home';
+const map = {
+  home: './',
+  play: './?m=tv&c=KR&ch=ArirangTV.kr',
+  radio: './?m=radio&c=KR',
+  countries: './?m=tv',
+  cam: './?m=cam&c=KR&ch=seoul-hangang'
+};
+document.getElementById('f').src = map[s] || './';
+</script>
 </body></html>
